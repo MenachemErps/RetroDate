@@ -15,7 +15,7 @@ import { layout, typescale } from "../theme/shared-styles";
 type Valued = HTMLElement & { value: string };
 type Switchy = HTMLElement & { selected: boolean };
 
-const NO_TRAINING: TrainingSettings = { enabled: false, folder: null };
+const NO_TRAINING: TrainingSettings = { focusMisses: false, enabled: false, folder: null };
 
 /** The sections of the page, in order: the id the jump bar scrolls to, and its label. */
 const SECTIONS: Array<[string, string]> = [
@@ -297,6 +297,7 @@ export class SettingsPage extends LitElement {
         </div>
         <md-switch ?selected=${t.enabled} @change=${(ev: Event) => void this.switchKeep(ev)}></md-switch>
       </div>
+      ${this.toggle("Practise missed stamps more often", "Before teaching, test the starting model on the practice photos. Give missed stamps extra practice. This takes longer and leaves the test photos alone.", t.focusMisses, (v) => void this.saveTraining({ focusMisses: v }))}
       <div class="opt">
         <div class="text">
           <div class="body-large">Saved in</div>
@@ -528,6 +529,7 @@ export class SettingsPage extends LitElement {
 
         <div class="card">
           <h2 class="title-large">Reading the stamp</h2>
+          ${this.toggle("Deep Scan", "Compare different crops and ink colours, and enlarge corners on uncertain scans. Slower. New dates and conflicting readings wait for your review.", e.deepScan, (v) => this.engine({ deepScan: v }))}
           ${this.toggle("Prints are standard 4\u00d76", "Look only along the long edges near the corners. Turn off for other print shapes to search whole edges.", e.printLayout, (v) => this.engine({ printLayout: v }))}
           ${this.slider("How far along the edge", "Length of each corner window, as a share of the long side.", e.windowLength, 0.2, 0.7, 0.05, pct, (v) => this.engine({ windowLength: v }))}
           ${this.slider("How deep into the photo", "Height of each corner window, as a share of the short side.", e.windowDepth, 0.06, 0.3, 0.01, pct, (v) => this.engine({ windowDepth: v }))}

@@ -491,7 +491,7 @@ fn run_job(app: &AppHandle, dirs: Vec<PathBuf>, thorough: bool, finish: bool, to
         let _ = app.emit("teach-progress", &p);
     };
     say(Progress { stage: "prepare".to_string(), message: "Getting your stamps ready".to_string(), ..Default::default() });
-    let ds = match data::load(&dirs, &mut |done, total| {
+    let mut ds = match data::load(&dirs, &mut |done, total| {
         say(Progress { stage: "prepare".to_string(), step: done, steps: total, message: format!("Opening your stamps ({done} of {total})"), ..Default::default() });
     }) {
         Ok(d) => d,
@@ -523,6 +523,13 @@ fn run_job(app: &AppHandle, dirs: Vec<PathBuf>, thorough: bool, finish: bool, to
     let opts = settings.engine.clone();
     let threads = train::default_threads();
     let cfg = config_for(thorough, finish, threads);
+    if settings.training.focus_misses {
+        let Some(net) = ember_core::stampnet::parse(&base) else {
+            return fail("Could not read the starting reader.");
+        };
+        let n = train::focus_misses(&net, &mut ds.train, &opts, threads, &CANCEL);
+        logger::write(1, &format!("teaching: extra practice for {n} missed stamps"));
+    }
     logger::write(
         1,
         &format!(

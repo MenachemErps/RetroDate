@@ -11,7 +11,7 @@ Read this whole file before you change anything. It says what RetroDate is, how 
 3. **Read sections 1, 5 and 9** (how the owner works, the decisions you must not undo, the traps in the tools), then the section for the area you are about to change. **Sections 13 to 16 are the handoff detail:** where things stand, how it got here and what went wrong, recipes for the common changes, and reference tables.
 4. **One GitHub call at a time.** Check every push with `get_commit` (`stats`, or `full_patch` when only a few lines should have changed). Open a pull request, read its checks AND its comments, and merge only a green build with no failure comment. A change that touches only `*.md`, `docs/`, `LICENSE` or `NOTICE` starts no build and is merged straight away. Agents have merged their own pull requests this way in this project.
 5. **Do not touch:** `LICENSE` (the push tool rewrites the web addresses in it), anything under `tools/stampnet/**` or `train-reader.yml` (a push to a branch there starts a retrain that commits a synthetic-only reader), `Cargo.lock` (never delete it to regenerate it), the name `ember-core`.
-6. **Say what is true.** Written, pushed, compiled by CI, tests run, tried on real scans and merged are different things. Nothing has been tried on real scans by an agent.
+6. **Say what is true.** Written, pushed, compiled by CI, tests run, tried on real scans and merged are different things. The local engine benchmark has been run on real scans. Report its model and settings separately from installed app results.
 
 ## 0. The one-paragraph version
 
@@ -48,6 +48,8 @@ crates/ember-core/            ENGINE. No UI, no network, no Tauri. `cargo test -
   src/date_parse.rs           text -> dates (+ the ORDER PENALTY), year range as a hard limit, out_of_range()
   src/constrain.rs            what to do when the reader's top text is not a usable date (uses neighbour hints)
   src/spot.rs                 remembered stamp spots (where the camera prints the date), read hard first
+  examples/benchmark.rs       local paired-file evaluation, --blank for explicit negatives, --reader and --finder for isolated overrides
+  src/deep.rs                 optional multi-view checks and enlarged corner search after the ordinary pipeline
   src/boost.rs, enhance.rs    extra reads and the optional brightened read
   src/exif.rs, export.rs      writing the date into JPEG/PNG, saving copies, backups (.retrodate-backups; the old .emberstamp-backups still counts), keeping/replacing the orientation tag
   src/learn/                  teaching the reader in-app: data (labels.csv, held-out split), train, nn, ctc, optim, rng, augment,
@@ -223,7 +225,7 @@ Things that are easy to get wrong:
 * **`train.py` writes its files before its accuracy check.** Moving the check first is a six-line change, but it is under `tools/stampnet/**`, so it would start the retraining workflow on its branch (see the warning in section 9); land it together with an intended retrain, or by hand.
 * **The webview has no content-security policy** (`app.security.csp` is `null` in `tauri.conf.json`). The risk is low here (no remote content is loaded), but a wrong policy would break the window silently, so it was not changed without being able to see the window.
 * **Review coverage.** Every source file in the repository has now been read at least once by an agent that could not run anything; none has been run on real scans. The reading was uneven: the large files (`review-page.ts`, `review.rs`, `teach.rs`, `consensus.rs`, `engine.rs`, `spot.rs`, `boost.rs`, `enhance.rs`) were read in sections and the older reader files (`layout.rs`, `stamp_map.rs`, `line_finder.rs`, `sevenseg.rs`, `dots.rs`) for out-of-range indexing and underflow rather than for accuracy. Read is not the same as run.
-* **Nothing has been tried on real scans by an agent.** Anything about real-world accuracy is unmeasured; the reader's reported accuracy is on generated stamps. The owner's first real finder run (30 test photos, score 4% -> 65%) is the only real-photo number so far, and it came from the owner.
+* **Historical snapshot before the Deep Scan benchmark.** Anything about real-world accuracy is unmeasured; the reader's reported accuracy is on generated stamps. The owner's first real finder run (30 test photos, score 4% -> 65%) is the only real-photo number so far, and it came from the owner.
 * The README's "reader was fine-tuned on real stamps" refers to the owner's own runs; the base weights in `assets/` are what they are - check `stampnet.txt` for what the bundled file says about itself.
 
 ## 11. Before you open a pull request
@@ -396,6 +398,8 @@ Pull requests below #12 are in GitHub's list.
 | Prints are standard 4x6 | on | `engine.printLayout` |
 | Use my spots | My spots first, then everywhere | `engine.spotMode` `prefer`; `off`, `only` |
 | How hard to read a spot | Hard (about 19 reads) | `engine.spotEffort` `hard`; `normal` (about 3), `max` (about 51) |
+| Deep Scan | off | `engine.deepScan` |
+| Practise missed stamps more often | off | `training.focusMisses` weights reader misses and repeats missed finder boxes on the practice split only |
 | Brightened read for faint stamps | off | `engine.enhance` `off`; `fallback` |
 | Neighbouring photos help | on | `neighbors` |
 | Include sub-folders | off | `recursive`; `lastFolder` is remembered |
@@ -425,6 +429,7 @@ The sentences come from `engine::why_not_ok`, `engine::verdict_for` and `scanner
 
 | Group (`why-summary.ts`) | The sentence starts | Usually fixed by |
 |---|---|---|
+| `deep` | Deep Scan found a different or uncertain reading | compare with the original stamp |
 | `reader` | the reader is only N% sure of it (M% is needed to skip review) | teaching the reader |
 | `finder-none` | the stamp finder saw no stamp on this photo | teaching the finder from boxes the user drew |
 | `finder-elsewhere` | the stamp finder found a stamp somewhere other than where this was read | looking at which one is the stamp |

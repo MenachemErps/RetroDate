@@ -165,7 +165,11 @@ fn reads_stamps_in_every_orientation() {
     for (i, (text, want)) in cases.iter().enumerate() {
         for q in 0..4u32 {
             let scan = make_scan(text, q, 1000 + i as u64 * 7 + q as u64);
-            let a = analyze_image(&scan, &opts);
+            let (a, deep) = ember_core::boost::compare_scans(&scan, &opts);
+            if deep.status == Status::Ok {
+                assert_eq!(deep.best.as_ref().and_then(|r| r.date.as_deref()), Some(*want),
+                    "Deep Scan accepted a wrong date for {text} at quarter turn {q}");
+            }
             let got = a.best.as_ref().and_then(|b| b.date.clone()).unwrap_or_default();
             let read = a.best.as_ref().map(|b| b.text.clone()).unwrap_or_default();
             report.push(format!("{text} turn {q}: read {read:?} -> {got:?} ({:?}, {} ms)", a.status, a.elapsed_ms));

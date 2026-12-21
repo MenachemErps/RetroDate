@@ -850,6 +850,9 @@ fn run_job(app: &AppHandle, dirs: Vec<PathBuf>, from_original: bool, no_early_st
         cmd.arg(d);
     }
     cmd.arg("--out").arg(&run_dir).arg("--machine");
+    if app.state::<AppState>().settings().training.focus_misses {
+        cmd.arg("--focus-misses");
+    }
     // Ultralytics writes a runs/ folder in the working directory; that must be ours, not wherever the app was started.
     cmd.current_dir(&run_dir);
     if let Some(p) = &base_pt {

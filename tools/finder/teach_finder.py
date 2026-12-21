@@ -333,6 +333,36 @@ def match_boxes(truth, preds, thr: float = MATCH_IOU):
     return found, len(truth) - found, len(preds) - len(used)
 
 
+def repeat_misses(dataset: Path, predict):
+    """Give a missed practice photo one extra draw. Never change tune/test or the source photos."""
+    images = dataset / "images" / "train"
+    labels = dataset / "labels" / "train"
+    count = 0
+    for img in sorted(images.glob("*.jpg")):
+        if img.stem.startswith("repeat."):
+            continue
+        label = labels / f"{img.stem}.txt"
+        truth = read_truth(label)
+        if not truth or not match_boxes(truth, predict(img))[1]:
+            continue
+        shutil.copyfile(img, images / ("repeat." + img.name))
+        shutil.copyfile(label, labels / ("repeat." + label.name))
+        count += 1
+    return count
+
+
+def focus_misses(weights, dataset, imgsz):
+    from ultralytics import YOLO
+    model = YOLO(str(weights))
+
+    def predict(img):
+        result = model.predict(str(img), imgsz=imgsz, conf=APP_CONF, iou=0.5,
+                               max_det=APP_MAX_BOXES, verbose=False)[0]
+        return result.boxes.xywhn.tolist()
+
+    return repeat_misses(dataset, predict)
+
+
 def app_metrics(weights, side_dir: Path, imgsz: int):
     """What the app would do with this finder on these photos: boxes at the app's confidence (0.30 or more, at most
     three per photo), each matched to your real box. 'found' is the share of real stamps found; 'extra' is the
@@ -534,6 +564,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=60)
     ap.add_argument("--imgsz", type=int, default=640, help="keep 640: the app runs the finder at 640")
     ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--focus-misses", action="store_true", help="repeat missed practice photos once")
     ap.add_argument("--all-kinds", action="store_true", help="also use boxes marked loose or check")
     ap.add_argument("--prepare-only", action="store_true", help="build and check the training set, then stop")
     ap.add_argument("--resume", action="store_true", help="carry on the last run from train/weights/last.pt")
@@ -591,6 +622,11 @@ def main():
             say("BASE", f"{tune_map50(base, data_yaml, a.imgsz, a.batch, out, 'tune_before'):.4f} {n['tune']}")
         except Exception as e:  # a courtesy line: never worth losing the run over
             print(f"could not score the finder you have on the tuning photos ({e!r}); the chart will have no starting line", flush=True)
+
+    if a.focus_misses:
+        say("STAGE", "baseline|Checking practice photos for missed stamps")
+        repeated = focus_misses(base, data_yaml.parent, a.imgsz)
+        print(f"Extra practice for {repeated} missed stamps.", flush=True)
 
     where, device_warning = device_note()
     print(f"Teaching will run on {where}.", flush=True)

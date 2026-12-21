@@ -116,6 +116,7 @@ export interface EngineOptions {
   /** Kept by the app in its own file; the settings screen never changes it by saving settings. */
   spots: StampSpot[];
   enhance: EnhanceMode;
+  deepScan: boolean;
 }
 
 export type Naming = "keep" | "date_prefix";
@@ -158,7 +159,7 @@ export interface Appearance { theme: "system" | "light" | "dark"; seed: string }
 export type LogLevel = "off" | "basic" | "detailed";
 
 /** Saving the stamp of every photo you confirm, with its date, for teaching the reader. Off by default. */
-export interface TrainingSettings { enabled: boolean; folder: string | null }
+export interface TrainingSettings { focusMisses: boolean; enabled: boolean; folder: string | null }
 
 export interface Settings {
   engine: EngineOptions;
