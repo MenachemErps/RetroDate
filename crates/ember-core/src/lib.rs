@@ -53,6 +53,7 @@
 pub mod boost;
 pub mod constrain;
 pub mod date_parse;
+mod deep;
 pub mod diag;
 pub mod dots;
 pub mod engine;

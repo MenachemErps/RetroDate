@@ -174,6 +174,8 @@ pub struct EngineOptions {
     pub spot_effort: SpotEffort,
     /// The optional brightened read for faint stamps. Off unless switched on in Settings.
     pub enhance: EnhanceMode,
+    /// Check several views of a stamp and enlarge corners on uncertain scans.
+    pub deep_scan: bool,
     /// What the stamps of the photos next to this one say (for example `6 17 '03`), one text per
     /// neighbour. The app sets it for one photo at a time, when it re-reads a photo it was unsure of: a
     /// roll is mostly shot on a few days, so a reading that is close to a neighbour's date is a little more
@@ -197,6 +199,7 @@ impl Default for EngineOptions {
             spot_mode: SpotMode::Prefer,
             spot_effort: SpotEffort::Hard,
             enhance: EnhanceMode::Off,
+            deep_scan: false,
             date_hints: Vec::new(),
         }
     }
@@ -330,6 +333,9 @@ mod tests {
         let old: EngineOptions =
             serde_json::from_str(r#"{"windowLength":0.5,"spotMode":"only","spotEffort":"max"}"#).unwrap();
         assert_eq!(old.enhance, EnhanceMode::Off);
+        assert!(!old.deep_scan);
+        let deep: EngineOptions = serde_json::from_str(r#"{"deepScan":true}"#).unwrap();
+        assert!(deep.deep_scan);
         // A whole settings file from before the option existed.
         let older: EngineOptions = serde_json::from_str("{}").unwrap();
         assert_eq!(older.enhance, EnhanceMode::Off);

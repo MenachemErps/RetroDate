@@ -357,6 +357,26 @@ fn run_step(params: &Params, samples: &[Sample], items: &[Item], workers: &mut [
     results
 }
 
+/// Benchmark only the practice split. Keep trust weights and the existing loss-based sampler.
+pub fn focus_misses(net: &Net, practice: &mut [Sample], opts: &EngineOptions, threads: usize, cancel: &AtomicBool) -> usize {
+    let mut opts = opts.clone();
+    opts.min_year = 1900;
+    opts.max_year = 2099;
+    opts.date_hints.clear();
+    let mut missed = 0;
+    for chunk in practice.chunks_mut(32) {
+        if cancel.load(Ordering::Relaxed) { break; }
+        let correct = evaluate(net, chunk, &opts, threads);
+        for (sample, ok) in chunk.iter_mut().zip(correct) {
+            if !ok {
+                sample.weight *= 2.0;
+                missed += 1;
+            }
+        }
+    }
+    missed
+}
+
 fn score(ok: &[bool]) -> usize {
     ok.iter().filter(|b| **b).count()
 }
@@ -600,6 +620,20 @@ mod tests {
             held.push(sample(l, i as u8 * 11 + 3, true));
         }
         Loaded { train, held, skipped: Vec::new(), by_how: Vec::new(), folders: 1 }
+    }
+
+    #[test]
+    fn extra_practice_only_changes_weights_on_training_misses() {
+        let mut ds = dataset();
+        let Some(net) = stampnet::parse(super::super::bundled::reader_bytes()) else { return };
+        let opts = EngineOptions { min_year: 1900, max_year: 2099, ..Default::default() };
+        let correct = evaluate(&net, &ds.train, &opts, 1);
+        let n = focus_misses(&net, &mut ds.train, &opts, 1, &AtomicBool::new(false));
+        assert_eq!(n, correct.iter().filter(|&&ok| !ok).count());
+        for (s, ok) in ds.train.iter().zip(correct) {
+            assert_eq!(s.weight, if ok { 1.0 } else { 2.0 });
+        }
+        assert!(ds.held.iter().all(|s| s.weight == 1.0));
     }
 
     #[test]

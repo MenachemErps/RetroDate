@@ -11,6 +11,8 @@
 import assert from "node:assert/strict";
 import { groupFor, summarize } from "../src/services/why-summary.ts";
 
+assert.equal(groupFor("Deep Scan found a different or uncertain reading. Check the stamp before confirming.").key, "deep");
+
 const S = {
   reader: "the reader is only 52% sure of it (60% is needed to skip review)",
   readerOther: "the reader is only 9% sure of it (60% is needed to skip review)",

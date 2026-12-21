@@ -35,6 +35,12 @@ interface Rule {
 // The sentences come from `engine::why_not_ok`, `engine::verdict_for` and `scanner::EXTRA_SEARCH_WHY`.
 const RULES: Rule[] = [
   {
+    key: "deep",
+    label: "Deep Scan needs a second opinion",
+    hint: "Compare the digits with the original stamp before confirming.",
+    test: /^deep scan found/i,
+  },
+  {
     key: "reader",
     label: "The reader is not sure enough",
     hint: "Teaching the reader from your confirmed stamps helps most (Settings > Teaching).",

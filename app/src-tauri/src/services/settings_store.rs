@@ -141,6 +141,7 @@ impl LogLevel {
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct TrainingSettings {
+    pub focus_misses: bool,
     pub enabled: bool,
     /// Where labels.csv and the crops go.
     pub folder: Option<String>,
@@ -265,6 +266,8 @@ mod tests {
     fn settings_from_before_these_options_load_with_them_on() {
         let s: Settings = serde_json::from_str(r#"{"recursive":true,"ai":{"maxCalls":10}}"#).unwrap();
         assert!(s.recursive);
+        assert!(!s.training.focus_misses);
+        assert!(!s.engine.deep_scan);
         assert!(s.neighbors, "neighbouring photos are on unless switched off");
         assert!(s.ai.rotate_with_ai, "auto-rotate used the AI whenever a key was set, and still does");
         assert_eq!(s.ai.max_calls, 10);

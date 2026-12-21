@@ -317,6 +317,28 @@ pub fn analyze_image(img: &RgbImage, opts: &EngineOptions) -> Analysis {
 /// `Ok` after the normal search gets its candidate boxes (at most three) read from brightened copies; the
 /// result is merged conservatively by [`merge_scan`] and can never make a photo `Ok`.
 pub fn analyze_image_ex(img: &RgbImage, opts: &EngineOptions) -> (Analysis, Option<String>) {
+    let (mut a, marker) = ordinary(img, opts);
+    if opts.deep_scan {
+        let previous = a.best.as_ref().map(|r| (r.text.clone(), r.stamp));
+        crate::deep::refine(img, &mut a, opts);
+        if previous != a.best.as_ref().map(|r| (r.text.clone(), r.stamp)) {
+            return (a, None);
+        }
+    }
+    (a, marker)
+}
+
+/// Benchmark both modes on exactly the same first pass, including any time-limited searches.
+pub fn compare_scans(img: &RgbImage, opts: &EngineOptions) -> (Analysis, Analysis) {
+    let mut normal = opts.clone();
+    normal.deep_scan = false;
+    let (a, _) = ordinary(img, &normal);
+    let mut deep = a.clone();
+    crate::deep::refine(img, &mut deep, &normal);
+    (a, deep)
+}
+
+fn ordinary(img: &RgbImage, opts: &EngineOptions) -> (Analysis, Option<String>) {
     let mut a = analyze_core(img, opts);
     if opts.enhance != EnhanceMode::Fallback {
         return (a, None);

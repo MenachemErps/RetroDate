@@ -86,7 +86,7 @@ pub fn rect_text(r: Rect) -> String {
 /// The settings that change what the engine does, on one line.
 pub fn options_text(o: &EngineOptions) -> String {
     format!(
-        "corner windows {:.0}% along x {:.0}% deep, digit size {:.1}%, years {}-{}, date order {:?}, sure-enough {:.0}%, 4x6 layout {}, spots {} (mode {:?}, effort {:?}), brightened read {:?}",
+        "corner windows {:.0}% along x {:.0}% deep, digit size {:.1}%, years {}-{}, date order {:?}, sure-enough {:.0}%, 4x6 layout {}, spots {} (mode {:?}, effort {:?}), Deep Scan {}, brightened read {:?}",
         o.window_length * 100.0,
         o.window_depth * 100.0,
         o.digit_height * 100.0,
@@ -98,6 +98,7 @@ pub fn options_text(o: &EngineOptions) -> String {
         o.spots.len(),
         o.spot_mode,
         o.spot_effort,
+        o.deep_scan,
         o.enhance
     )
 }

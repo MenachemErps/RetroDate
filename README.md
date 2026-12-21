@@ -99,6 +99,12 @@ The order of events for one scan (`crates/ember-core/src/engine.rs` is the autho
 
 A date whose year is outside your *Years the photos can be from* is not a date at all; the photo then says so ("the reader saw 7 4 '77, but 1977 is outside the years you set") instead of just showing nothing.
 
+### Deep Scan (optional)
+
+Turn on **Settings > Reading > Deep Scan** to compare three crop margins in full colour and with red and yellow ink isolated. On uncertain photos RetroDate gives the finder an enlarged view of the corners. When the ordinary reading is very weak, it also looks for thin bright strokes against the background above and below them. This takes extra time. The search stays on your computer. Your existing AI settings still apply separately.
+
+A new or conflicting date waits for review. Deep Scan can also leave a very weak, unsupported suggestion out of the date field. Check the original digits before confirming. **Only my spots** skips the extra search.
+
 ## Why a clear stamp can still need a look
 
 A photo is only marked *Read* when **every** one of these holds:
@@ -128,6 +134,8 @@ Generated stamps are not real stamps, so the reader was then **fine-tuned on rea
 The default finder is **Will Pike's** YOLO model (Hugging Face: `pike00/yolo-date-stamp-detector`, AGPL-3.0 - see `docs/THIRD-PARTY.md`). It was trained by its author on about 3,000 hand-labelled scans of 1980s-2000s family photos with orange LED stamps; he reports precision 0.959 and recall 0.961 on 663 held-out scans. The build downloads it, exports it to ONNX in the form the in-app runtime (`tract`, pure Rust) can load, and embeds it. It says *where* the stamp is, not *what* it says. It is always the default, and it answers for any photo your own finder fails on. See [`docs/FINDER.md`](docs/FINDER.md).
 
 ## Teaching it with your own photos
+
+**Practise missed stamps more often** in Settings > Teaching is optional. At the start of each teaching run the selected model is tested on the practice set. A misread stamp gets twice its usual sampling weight for the reader. A missed box gets one extra copy in the finder's practice set. This adds time. The test photos, your original files and the rules for switching models stay the same. Mark the correct box and check the printed digits before teaching. A filename alone cannot tell the program where a stamp is or how its digits were printed.
 
 Settings > Teaching has three steps. Nothing starts without a click, your photos are only ever read, a run that fails or is not clearly better changes nothing by itself, and going back is one click.
 
@@ -204,6 +212,17 @@ Engine tests: `cargo test -p ember-core --release`. The app crate's own tests: `
 
 **Library versions.** `Cargo.lock` and `app/package-lock.json` pin the exact library versions. They were not in the repository at first, so every build picked the newest versions that fit; now each Windows build saves the ones it used, and after the first green build on `main` a CI job ("Commit the lock files (once)") commits them if they are missing - and never touches them again. To update libraries on purpose, run `cargo update` or `npm update` and commit the result (or delete a lock file and let the next build on `main` make a new one).
 
+### Compare scans against known dates
+
+With the Rust build tools installed, run this from the repository root in PowerShell. Select a local folder containing originals and matching copies named `YYYY-MM-DD_original.ext`. The command opens each labelled original once. It only uses the dated copy's name. An unpaired original is ignored unless you explicitly name it with `--blank` as a known photo without a stamp.
+
+```powershell
+$folder = Read-Host "Folder containing originals and dated copies"
+cargo run --release -p ember-core --example benchmark -- "$folder"
+```
+
+The CSV rows compare the ordinary search with Deep Scan on the same first pass. The summary counts correct dates including suggestions, correct and incorrect **Read** decisions, and false suggestions on known blanks. It excludes AI, neighbouring photos and saved work. Check the model availability line. To match another setup, add `--finder` with an ONNX file, `--reader` with a reader file or `--width 0.30` for a 30% window. Use `--normal` to skip Deep Scan. Keep evaluation photos and their copies out of teaching folders when measuring accuracy on new pictures.
+
 ## What is and is not tested
 
 * **Run by CI on every pull request and push to `main`:** the engine tests (`cargo test -p ember-core`): image primitives; print trimming and search windows; the stamp score map; reading drawn seven-segment dates upright and slanted; date parsing (all camera orders, stray/merged groups, impossible dates); EXIF writing for JPEG and PNG; saving copies without touching the original; the trained reader's Rust-versus-Python parity check; and an end-to-end run on drawn scans with distractors in all four orientations, where at least 6 of 8 must be right and **none may be wrong while marked Read**. CI also type-checks the interface (`tsc --noEmit`), runs the test of the Scan page's reasons card (which sorts the engine's sentences into groups), and builds the Windows program.
@@ -228,6 +247,8 @@ Changes are saved straight away. A value that makes no sense is put right instea
 | Sure enough to skip review | Settings > Reading | 60% (the slider runs from 30% to 95%) |
 | Prints are standard 4x6 | Settings > Reading | on |
 | Use my spots / how hard to read a spot | Settings > Reading | My spots first, then everywhere / Hard (about 19 reads) |
+| Deep Scan | Settings > Reading | off |
+| Practise missed stamps more often | Settings > Teaching | off |
 | Try a brightened read when a stamp can't be read | Settings > Reading | off |
 | Neighbouring photos help firm up a date | (on by default; nothing it does confirms a date for you) | on |
 | Include sub-folders | Scan page | off (the last folder you read is remembered) |
